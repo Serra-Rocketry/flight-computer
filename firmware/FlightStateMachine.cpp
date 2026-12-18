@@ -212,12 +212,34 @@ void FlightStateMachine::update() {
       // relative height above the ground guard, or vz noise). After
       // DESCENT_TIMEOUT_MS at rest (no thrust, no vertical motion), force
       // LANDED — the parachute decision already happened, so no safety loss.
-      if ((millis() - _stateEntryMs) >= DESCENT_TIMEOUT_MS &&
-          fabsf(vz) < STUCK_REST_MAX_VZ && acc < STUCK_REST_MAX_ACC) {
-        Serial.printf("[FSM] DESCENT timeout (%lus) — forcing LANDED\n",
+
+      if (_mode == FlightMode::BARO_ONLY){
+        if ((millis() - _stateEntryMs) >= DESCENT_TIMEOUT_MS && fabsf(vz) < STUCK_REST_MAX_VZ{
+          Serial.printf("[FSM] DESCENT timeout (%lus) — forcing LANDED\n",
                       (unsigned long)(DESCENT_TIMEOUT_MS / 1000UL));
-        transitionTo(LANDED);
-        break;
+          transitionTo(LANDED);
+          break
+        }
+      }
+
+      if (_mode == FlightMode::IMU_ONLY){
+        if ((millis() - _stateEntryMs) >= DESCENT_TIMEOUT_MS && acc < STUCK_REST_MAX_ACC{
+          Serial.printf("[FSM] DESCENT timeout (%lus) — forcing LANDED\n",
+                      (unsigned long)(DESCENT_TIMEOUT_MS / 1000UL));
+          transitionTo(LANDED);
+          break
+        }
+      }
+
+      if (_mode == FlightMode::NOMINAL){
+
+        if ((millis() - _stateEntryMs) >= DESCENT_TIMEOUT_MS &&
+            fabsf(vz) < STUCK_REST_MAX_VZ && acc < STUCK_REST_MAX_ACC) {
+          Serial.printf("[FSM] DESCENT timeout (%lus) — forcing LANDED\n",
+                        (unsigned long)(DESCENT_TIMEOUT_MS / 1000UL));
+          transitionTo(LANDED);
+          break;
+        }
       }
 
       if (_mode == FlightMode::NOMINAL){
@@ -229,18 +251,32 @@ void FlightStateMachine::update() {
         // Option A: deploy immediately after apogee, but only once descent is
         // confirmed by a stable negative Vz (PARACHUTE_CONFIRM_CYCLES samples)
         // and above the ground guard. Never deploys on ascent or near ground.
-        if (!_parachuteDeployed && detectParachute(height, vz)) {
-          if (++_parachuteConfirmCount >= PARACHUTE_CONFIRM_CYCLES) {
-            _parachuteDeployed = true;
-            persistToNVS();  // safety-critical: survive a reboot right after deploy
-            Serial.printf("[FSM] PARACHUTE DEPLOYED h=%.1f vz=%.2f\n", height, vz);
-          }
-        } else {
-          _parachuteConfirmCount = 0;
+      
+      }
+    
+      if (_mode == FlightMode::BARO_ONLY){
+        if(!_freefallDetected && detectFreefall_baro_only(vz, height)){
+          _freefallDetected = true;
         }
       }
 
-      // detectar freefall em baro e imu only
+      if (_mode == FlightMode::BARO_ONLY || _mode == FlightMode::NOMINAL){
+        if (!_parachuteDeployed && detectParachute(height, vz)) {
+            if (++_parachuteConfirmCount >= PARACHUTE_CONFIRM_CYCLES) {
+              _parachuteDeployed = true;
+              persistToNVS();  // safety-critical: survive a reboot right after deploy
+              Serial.printf("[FSM] PARACHUTE DEPLOYED h=%.1f vz=%.2f\n", height, vz);
+            }
+          } else {
+            _parachuteConfirmCount = 0;
+          }
+        }
+      
+      if(_mode == FlightMode::IMU_ONLY){
+        if((millis() - _stateEntryMs)>= PARACHUTE_MAX_TIME && acc < FREEFALL_ACC_THRESHOLD){
+          _parachuteDeployed = true;
+        }
+      }
 
 
 
@@ -435,6 +471,15 @@ bool FlightStateMachine::detectFreefall(float vz, float height, float totalAcc) 
   if (height < FREEFALL_MIN_HEIGHT || vz >= FREEFALL_MAX_VZ) return false;
   return totalAcc < FREEFALL_ACC_THRESHOLD;
 }
+
+bool FlightStateMachine::detectFreefall_baro_only(float vz, float height) const {
+  if (height < FREEFALL_MIN_HEIGHT || vz >= FREEFALL_MAX_VZ) return false;
+
+bool FlightStateMachine::detectFreefall_imu_only(float totalAcc) const {
+  return totalAcc < FREEFALL_ACC_THRESHOLD;
+}
+
+
 
 // test/FSM/FSM.ino lines 111-113
 // Option A: deploy trigger = after apogee (state is DESCENT) AND a stable

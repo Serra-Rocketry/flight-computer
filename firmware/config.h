@@ -305,6 +305,7 @@ static constexpr float    ARM_REZERO_THRESHOLD    = -10.0f; ///< m   baro drift 
 static constexpr uint16_t ARM_REZERO_SUSTAIN_CYCLES = 15;  ///< 3.0s @ 5Hz
 static constexpr float PARACHUTE_MIN_ALTITUDE    = 50.0f;  ///< m  minimum altitude (ground guard — never deploy below)
 static constexpr float PARACHUTE_CONFIRM_VZ      = -2.0f;  ///< m/s negative Vz required to confirm descent after apogee
+static constexpr int PARACHUTE_MAX_TIME          = 9;// confirmar valor para 1km e 500 m
 static constexpr uint8_t PARACHUTE_CONFIRM_CYCLES = 3;     ///< consecutive cycles of (vz < CONFIRM_VZ) before deploy (600ms @5Hz)
 static constexpr float LANDED_MAX_VZ            =  0.5f;  ///< m/s   |vz| below this
 static constexpr float LANDED_MAX_HEIGHT        =  2.0f;  ///< m     altitude below this

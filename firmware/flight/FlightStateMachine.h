@@ -200,6 +200,8 @@ private:
   bool detectBurnout(float ax, float ay, float az, float height, float vz) const;
   bool detectApogee(float vz) const;
   bool detectFreefall(float vz, float height, float totalAcc) const;
+  bool detectFreefall_baro_only(float vz, float height)const;
+  bool detectFreefall_imu_only(float totalAcc) const;
   bool detectParachute(float height, float vz) const;
   bool detectLanded(float vz, float height) const;
 
